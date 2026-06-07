@@ -1,4 +1,4 @@
-namespace AppMonitoring;
+namespace ApiDBMonitoring;
 
 public partial class FrmSettings : Krypton.Toolkit.KryptonForm
 {

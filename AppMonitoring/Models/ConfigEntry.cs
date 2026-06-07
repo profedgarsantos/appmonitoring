@@ -1,4 +1,4 @@
-namespace AppMonitoring.Models;
+namespace ApiDBMonitoring.Models;
 
 public class ConfigEntry
 {

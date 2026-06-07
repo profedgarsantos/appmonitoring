@@ -1,6 +1,6 @@
 using Krypton.Toolkit;
 
-namespace AppMonitoring
+namespace ApiDBMonitoring
 {
     partial class FrmSettings
     {

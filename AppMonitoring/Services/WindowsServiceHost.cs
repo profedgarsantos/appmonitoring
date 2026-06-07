@@ -1,25 +1,25 @@
-using AppMonitoring.Data;
+using ApiDBMonitoring.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Diagnostics;
 
-namespace AppMonitoring.Services;
+namespace ApiDBMonitoring.Services;
 
 public static class WindowsServiceHost
 {
     // Usando nome curto para evitar conflito com serviço "marcado para exclusão"
-    public const string ServiceName = "AppMonitorSvc";
+    public const string ServiceName = "ApiDBMonitorSvc";
 
-    /// <summary>Caminho completo do AppMonitoring.exe.</summary>
+    /// <summary>Caminho completo do ApiDBMonitoring.exe.</summary>
     private static string ExePath =>
-        Path.Combine(AppContext.BaseDirectory, "AppMonitoring.exe");
+        Path.Combine(AppContext.BaseDirectory, "ApiDBMonitoring.exe");
 
     public static IHost BuildHost(string[] args)
     {
         return Host.CreateDefaultBuilder(args)
             .UseWindowsService(options =>
             {
-                options.ServiceName = "AppMonitorSvc";
+                options.ServiceName = "ApiDBMonitorSvc";
             })
             .ConfigureServices(services =>
             {

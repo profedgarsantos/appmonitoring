@@ -1,9 +1,9 @@
-using AppMonitoring.Data;
-using AppMonitoring.Services;
+using ApiDBMonitoring.Data;
+using ApiDBMonitoring.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace AppMonitoring;
+namespace ApiDBMonitoring;
 
 internal static class Program
 {
@@ -15,7 +15,7 @@ internal static class Program
         {
             bool ok = WindowsServiceHost.InstallService();
             Console.WriteLine(ok
-                ? "Serviço 'AppMonitoringService' instalado e iniciado com sucesso."
+                ? "Serviço 'ApiDBMonitoringService' instalado e iniciado com sucesso."
                 : "Falha ao instalar/iniciar o serviço. Execute com privilégios de administrador.");
             return;
         }
@@ -24,7 +24,7 @@ internal static class Program
         {
             bool ok = WindowsServiceHost.UninstallService();
             Console.WriteLine(ok
-                ? "Serviço 'AppMonitoringService' removido."
+                ? "Serviço 'ApiDBMonitoringService' removido."
                 : "Falha ao remover o serviço. Execute com privilégios de administrador.");
             return;
         }

@@ -1,21 +1,25 @@
-using AppMonitoring.Data;
-using AppMonitoring.Models;
+using ApiDBMonitoring.Data;
 using Microsoft.Extensions.Hosting;
 using MySql.Data.MySqlClient;
 
-namespace AppMonitoring.Services;
+namespace ApiDBMonitoring.Services;
 
 public class BackupSchedulerService : BackgroundService
 {
     private readonly ConfigRepository _repo;
 
     public event Action<string, string>? OnAlert;
-    /// <summary>Dispara quando o serviço inicia/para/atualiza schedule (para UI atualizar).</summary>
     public event Action? OnStatusChanged;
 
-    private bool _habilitado;
-    private int _intervaloMinutos;
-    private DateTime? _ultimaExecucao;
+    // Schedule da análise
+    private bool _analiseHabilitado;
+    private int _analiseIntervaloMinutos;
+    private DateTime? _analiseUltimaExecucao;
+
+    // Schedule do backup
+    private bool _backupHabilitado;
+    private int _backupIntervaloMinutos;
+    private DateTime? _backupUltimaExecucao;
 
     public BackupSchedulerService(ConfigRepository repo)
     {
@@ -25,18 +29,17 @@ public class BackupSchedulerService : BackgroundService
 
     private void CarregarConfig()
     {
-        _habilitado = _repo.GetSetting("Schedule.Habilitado") == "True";
-        _intervaloMinutos = int.TryParse(_repo.GetSetting("Schedule.IntervaloMinutos", "60"), out var m) ? m : 60;
+        // Análise
+        _analiseHabilitado = _repo.GetSetting("Schedule.Analise.Habilitado") == "True";
+        _analiseIntervaloMinutos = int.TryParse(_repo.GetSetting("Schedule.Analise.IntervaloMinutos", "60"), out var am) ? am : 60;
+        var analiseUlt = _repo.GetSetting("Schedule.Analise.UltimaExecucao", "");
+        _analiseUltimaExecucao = !string.IsNullOrWhiteSpace(analiseUlt) && DateTime.TryParse(analiseUlt, out var au) ? au : null;
 
-        var ultStr = _repo.GetSetting("Schedule.UltimaExecucao", "");
-        if (!string.IsNullOrWhiteSpace(ultStr) && DateTime.TryParse(ultStr, out var ult))
-            _ultimaExecucao = ult;
-    }
-
-    public void SalvarUltimaExecucao(DateTime data)
-    {
-        _ultimaExecucao = data;
-        _repo.SetSetting("Schedule.UltimaExecucao", data.ToString("O"));
+        // Backup
+        _backupHabilitado = _repo.GetSetting("Schedule.Backup.Habilitado") == "True";
+        _backupIntervaloMinutos = int.TryParse(_repo.GetSetting("Schedule.Backup.IntervaloMinutos", "120"), out var bm) ? bm : 120;
+        var backupUlt = _repo.GetSetting("Schedule.Backup.UltimaExecucao", "");
+        _backupUltimaExecucao = !string.IsNullOrWhiteSpace(backupUlt) && DateTime.TryParse(backupUlt, out var bu) ? bu : null;
     }
 
     public void RecarregarConfig()
@@ -45,9 +48,13 @@ public class BackupSchedulerService : BackgroundService
         OnStatusChanged?.Invoke();
     }
 
-    public bool EstaHabilitado => _habilitado;
-    public int IntervaloMinutos => _intervaloMinutos;
-    public DateTime? UltimaExecucao => _ultimaExecucao;
+    public bool AnaliseHabilitado => _analiseHabilitado;
+    public int AnaliseIntervaloMinutos => _analiseIntervaloMinutos;
+    public DateTime? AnaliseUltimaExecucao => _analiseUltimaExecucao;
+
+    public bool BackupHabilitado => _backupHabilitado;
+    public int BackupIntervaloMinutos => _backupIntervaloMinutos;
+    public DateTime? BackupUltimaExecucao => _backupUltimaExecucao;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -56,16 +63,33 @@ public class BackupSchedulerService : BackgroundService
             try
             {
                 CarregarConfig();
+                var agora = DateTime.Now;
 
-                if (_habilitado)
+                // ── Loop de Análise ──
+                if (_analiseHabilitado)
                 {
-                    bool deveExecutar = !_ultimaExecucao.HasValue
-                        || (DateTime.Now - _ultimaExecucao.Value).TotalMinutes >= _intervaloMinutos;
+                    bool deveAnalisar = !_analiseUltimaExecucao.HasValue
+                        || (agora - _analiseUltimaExecucao.Value).TotalMinutes >= _analiseIntervaloMinutos;
 
-                    if (deveExecutar)
+                    if (deveAnalisar)
+                    {
+                        await ExecutarAnaliseAgendada(stoppingToken);
+                        _analiseUltimaExecucao = DateTime.Now;
+                        _repo.SetSetting("Schedule.Analise.UltimaExecucao", DateTime.Now.ToString("O"));
+                    }
+                }
+
+                // ── Loop de Backup ──
+                if (_backupHabilitado)
+                {
+                    bool deveBackup = !_backupUltimaExecucao.HasValue
+                        || (agora - _backupUltimaExecucao.Value).TotalMinutes >= _backupIntervaloMinutos;
+
+                    if (deveBackup)
                     {
                         await ExecutarBackupAgendado(stoppingToken);
-                        SalvarUltimaExecucao(DateTime.Now);
+                        _backupUltimaExecucao = DateTime.Now;
+                        _repo.SetSetting("Schedule.Backup.UltimaExecucao", DateTime.Now.ToString("O"));
                     }
                 }
 
@@ -84,6 +108,61 @@ public class BackupSchedulerService : BackgroundService
         }
     }
 
+    // ── Análise: testa BD + API (sem backup) ──
+
+    private async Task ExecutarAnaliseAgendada(CancellationToken ct)
+    {
+        var configs = _repo.GetAll();
+        var errosBd = new List<string>();
+        var errosApi = new List<string>();
+        bool notificarSucesso = _repo.GetSetting("NotificarSucesso") == "True";
+
+        foreach (var entry in configs)
+        {
+            if (ct.IsCancellationRequested) break;
+
+            string connStr = entry.ConnectionString;
+            string apiUrl = entry.ApiUrl;
+
+            // Testar BD
+            if (!string.IsNullOrWhiteSpace(connStr))
+            {
+                bool dbOk = false;
+                try { dbOk = await Task.Run(() => TestarMySql(connStr), ct); }
+                catch { }
+
+                if (!dbOk)
+                    errosBd.Add(entry.Name);
+            }
+
+            // Testar API
+            if (!string.IsNullOrWhiteSpace(apiUrl))
+            {
+                bool apiOk = false;
+                try { apiOk = await TestarApi(apiUrl, ct); }
+                catch { }
+
+                if (!apiOk)
+                    errosApi.Add(entry.Name);
+            }
+        }
+
+        // Alertas
+        if (errosBd.Count > 0 || errosApi.Count > 0)
+        {
+            string msg = "Falhas na análise:";
+            if (errosBd.Count > 0) msg += $"\nBD offline: {string.Join(", ", errosBd)}";
+            if (errosApi.Count > 0) msg += $"\nAPI offline: {string.Join(", ", errosApi)}";
+            OnAlert?.Invoke("Erro", msg);
+        }
+        else if (notificarSucesso)
+        {
+            OnAlert?.Invoke("Sucesso", "Análise concluída — todas as conexões estão OK.");
+        }
+    }
+
+    // ── Backup: faz backup apenas dos BDs que estão online ──
+
     private async Task ExecutarBackupAgendado(CancellationToken ct)
     {
         var configs = _repo.GetAll();
@@ -101,33 +180,14 @@ public class BackupSchedulerService : BackgroundService
             if (string.IsNullOrWhiteSpace(connStr) || string.IsNullOrWhiteSpace(backupPath))
                 continue;
 
-            // Testar BD
+            // Verifica se BD está online
             bool dbOk = false;
-            try
-            {
-                dbOk = await Task.Run(() => TestarMySql(connStr), ct);
-            }
+            try { dbOk = await Task.Run(() => TestarMySql(connStr), ct); }
             catch { }
 
             if (!dbOk)
             {
                 failures.Add($"{entry.Name}: BD offline");
-                OnAlert?.Invoke("Erro", $"Falha no BD de '{entry.Name}' — conexão recusada.");
-                continue;
-            }
-
-            // Testar API
-            bool apiOk = false;
-            try
-            {
-                apiOk = await TestarApi(entry.ApiUrl, ct);
-            }
-            catch { }
-
-            if (!apiOk && !string.IsNullOrWhiteSpace(entry.ApiUrl))
-            {
-                failures.Add($"{entry.Name}: API offline");
-                OnAlert?.Invoke("Erro", $"Falha na API de '{entry.Name}' — servidor não respondeu.");
                 continue;
             }
 
@@ -147,16 +207,16 @@ public class BackupSchedulerService : BackgroundService
         // Alertas
         if (failures.Count > 0)
         {
-            string msg = $"Falhas: {failures.Count}\n{string.Join("\n", failures)}";
+            string msg = $"Falhas no backup: {failures.Count}\n{string.Join("\n", failures)}";
             OnAlert?.Invoke("Erro", msg);
         }
         else if (notificarSucesso && sucessos.Count > 0)
         {
-            OnAlert?.Invoke("Sucesso", $"Análise e backup concluídos: {string.Join(", ", sucessos)}");
+            OnAlert?.Invoke("Sucesso", $"Backup concluído: {string.Join(", ", sucessos)}");
         }
     }
 
-    private string ResolverBackupPath(ConfigEntry entry)
+    private string ResolverBackupPath(Models.ConfigEntry entry)
         => !string.IsNullOrWhiteSpace(entry.BackupPath) ? entry.BackupPath : _repo.GlobalBackupPath;
 
     private static bool TestarMySql(string connStr)

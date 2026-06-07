@@ -1,7 +1,7 @@
-using AppMonitoring.Models;
+using ApiDBMonitoring.Models;
 using Krypton.Toolkit;
 
-namespace AppMonitoring;
+namespace ApiDBMonitoring;
 
 public partial class FrmConfigEditor : KryptonForm
 {

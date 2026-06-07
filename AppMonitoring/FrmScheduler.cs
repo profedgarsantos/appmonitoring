@@ -1,41 +1,60 @@
-using AppMonitoring.Models;
+using ApiDBMonitoring.Models;
 using Krypton.Toolkit;
 
-namespace AppMonitoring;
+namespace ApiDBMonitoring;
 
 public partial class FrmScheduler : KryptonForm
 {
-    public ScheduleConfig Schedule { get; private set; } = new();
+    public ScheduleConfig ScheduleAnalise { get; private set; } = new();
+    public ScheduleConfig ScheduleBackup { get; private set; } = new();
 
-    public FrmScheduler(ScheduleConfig schedule)
+    public FrmScheduler(ScheduleConfig analise, ScheduleConfig backup)
     {
         InitializeComponent();
 
-        Schedule = schedule;
-        chkHabilitado.Checked = schedule.Habilitado;
-        nudIntervalo.Value = schedule.IntervaloMinutos;
+        ScheduleAnalise = analise;
+        ScheduleBackup = backup;
 
-        AtualizarInfo();
+        // Carregar análise
+        chkAnaliseHabilitado.Checked = analise.Habilitado;
+        nudAnaliseIntervalo.Value = analise.IntervaloMinutos;
+
+        // Carregar backup
+        chkBackupHabilitado.Checked = backup.Habilitado;
+        nudBackupIntervalo.Value = backup.IntervaloMinutos;
+
+        AtualizarInfoAnalise();
+        AtualizarInfoBackup();
     }
 
-    private void AtualizarInfo(object? sender = null, EventArgs? e = null)
+    private void AtualizarInfoAnalise(object? sender = null, EventArgs? e = null)
     {
-        if (chkHabilitado.Checked)
-        {
-            int min = (int)nudIntervalo.Value;
-            string freq = min < 60 ? $"A cada {min} minuto(s)" : $"A cada {min / 60}h{min % 60}m";
-            lblInfoValor.Values.Text = freq;
-        }
-        else
-        {
-            lblInfoValor.Values.Text = "Desativado";
-        }
+        lblAnaliseFreqValor.Values.Text = chkAnaliseHabilitado.Checked
+            ? FormatarFrequencia((int)nudAnaliseIntervalo.Value)
+            : "Desativado";
+    }
+
+    private void AtualizarInfoBackup(object? sender = null, EventArgs? e = null)
+    {
+        lblBackupFreqValor.Values.Text = chkBackupHabilitado.Checked
+            ? FormatarFrequencia((int)nudBackupIntervalo.Value)
+            : "Desativado";
+    }
+
+    private static string FormatarFrequencia(int minutos)
+    {
+        if (minutos < 60)
+            return $"A cada {minutos} minuto(s)";
+        return $"A cada {minutos / 60}h{minutos % 60}m";
     }
 
     private void btnOk_Click(object sender, EventArgs e)
     {
-        Schedule.Habilitado = chkHabilitado.Checked;
-        Schedule.IntervaloMinutos = (int)nudIntervalo.Value;
+        ScheduleAnalise.Habilitado = chkAnaliseHabilitado.Checked;
+        ScheduleAnalise.IntervaloMinutos = (int)nudAnaliseIntervalo.Value;
+
+        ScheduleBackup.Habilitado = chkBackupHabilitado.Checked;
+        ScheduleBackup.IntervaloMinutos = (int)nudBackupIntervalo.Value;
 
         DialogResult = DialogResult.OK;
         Close();

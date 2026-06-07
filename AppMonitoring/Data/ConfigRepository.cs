@@ -1,8 +1,8 @@
 using Microsoft.Data.Sqlite;
-using AppMonitoring.Models;
-using AppMonitoring.Properties;
+using ApiDBMonitoring.Models;
+using ApiDBMonitoring.Properties;
 
-namespace AppMonitoring.Data;
+namespace ApiDBMonitoring.Data;
 
 public class ConfigRepository
 {
