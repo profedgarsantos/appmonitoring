@@ -1,0 +1,46 @@
+# ── SQLite database ───────────────────────────────────────
+# O banco config.db é gerado automaticamente na primeira execução
+config.db
+*.db
+*.sqlite
+
+# ── .NET ──────────────────────────────────────────────────
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+*.manifest
+*.xml
+*.log
+*.tmp
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.nupkg
+.vs/
+*.csproj.user
+
+# ── Build results ─────────────────────────────────────────
+[Dd]ebug/
+[Rr]elease/
+[Bb]in/
+[Oo]bj/
+msbuild.log
+msbuild.err
+
+# ── NuGet ─────────────────────────────────────────────────
+packages/
+*.nupkg
+**/[Pp]ackages/*
+
+# ── IDE ───────────────────────────────────────────────────
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# ── Project-specific ─────────────────────────────────────
+backups/
