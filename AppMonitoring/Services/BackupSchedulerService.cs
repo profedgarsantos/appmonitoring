@@ -1,6 +1,7 @@
 using ApiDBMonitoring.Data;
 using Microsoft.Extensions.Hosting;
 using MySql.Data.MySqlClient;
+using Microsoft.Data.SqlClient;
 
 namespace ApiDBMonitoring.Services;
 
@@ -128,7 +129,7 @@ public class BackupSchedulerService : BackgroundService
             if (!string.IsNullOrWhiteSpace(connStr))
             {
                 bool dbOk = false;
-                try { dbOk = await Task.Run(() => TestarMySql(connStr), ct); }
+                try { dbOk = await Task.Run(() => TestarBanco(connStr, entry.DatabaseType), ct); }
                 catch { }
 
                 if (!dbOk)
@@ -182,7 +183,7 @@ public class BackupSchedulerService : BackgroundService
 
             // Verifica se BD está online
             bool dbOk = false;
-            try { dbOk = await Task.Run(() => TestarMySql(connStr), ct); }
+            try { dbOk = await Task.Run(() => TestarBanco(connStr, entry.DatabaseType), ct); }
             catch { }
 
             if (!dbOk)
@@ -195,7 +196,7 @@ public class BackupSchedulerService : BackgroundService
             string arquivo = Path.Combine(backupPath, $"scheduled_{entry.Name}_{DateTime.Now:dd_MM_yyyy_HHmmss}.sql");
             try
             {
-                await Task.Run(() => GerarBackup(connStr, arquivo), ct);
+                await Task.Run(() => GerarBackup(connStr, arquivo, entry.DatabaseType), ct);
                 sucessos.Add(entry.Name);
             }
             catch (Exception ex)
@@ -226,6 +227,16 @@ public class BackupSchedulerService : BackgroundService
         return true;
     }
 
+    private static bool TestarSqlServer(string connStr)
+    {
+        using var c = new SqlConnection(connStr);
+        c.Open();
+        return true;
+    }
+
+    private static bool TestarBanco(string connStr, Models.DbType dbType)
+        => dbType == Models.DbType.SQLServer ? TestarSqlServer(connStr) : TestarMySql(connStr);
+
     private static async Task<bool> TestarApi(string url, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(url)) return true;
@@ -234,9 +245,17 @@ public class BackupSchedulerService : BackgroundService
         return response.IsSuccessStatusCode;
     }
 
-    private static void GerarBackup(string connectionString, string arquivo)
+    private static void GerarBackup(string connectionString, string arquivo, Models.DbType dbType)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(arquivo)!);
+        if (dbType == Models.DbType.SQLServer)
+            GerarBackupSqlServer(connectionString, arquivo);
+        else
+            GerarBackupMySql(connectionString, arquivo);
+    }
+
+    private static void GerarBackupMySql(string connectionString, string arquivo)
+    {
         using var conn = new MySqlConnection(connectionString);
         using var cmd = new MySqlCommand();
         using var mb = new MySqlBackup(cmd);
@@ -249,5 +268,11 @@ public class BackupSchedulerService : BackgroundService
         mb.ExportInfo.RowsExportMode = RowsDataExportMode.Insert;
         mb.ExportToFile(arquivo);
         conn.Close();
+    }
+
+    private static void GerarBackupSqlServer(string connectionString, string arquivo)
+    {
+        // Gera script .sql (schema + dados) localmente via SMO
+        SqlServerBackupHelper.ScriptToFile(connectionString, arquivo);
     }
 }

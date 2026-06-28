@@ -1,9 +1,11 @@
 using System.Net;
+using ApiDBMonitoring.Controls;
 using ApiDBMonitoring.Data;
 using ApiDBMonitoring.Models;
 using ApiDBMonitoring.Services;
 using Krypton.Toolkit;
 using MySql.Data.MySqlClient;
+using Microsoft.Data.SqlClient;
 
 namespace ApiDBMonitoring
 {
@@ -16,7 +18,35 @@ namespace ApiDBMonitoring
         public FrmMain()
         {
             InitializeComponent();
+            ConfigurarMenuServico();
             GerarIconeApp();
+        }
+
+        // ── Event handlers nomeados (compatíveis com o designer) ──
+        private void ctxAbrir_Click(object? sender, EventArgs e) => AbrirJanela();
+
+        private void ctxSair_Click(object? sender, EventArgs e) => FecharCompleto();
+
+        private void notifyIcon1_MouseDoubleClick(object? sender, MouseEventArgs e) => AbrirJanela();
+
+        // Menu de contexto do botão "Serviço" — configurado fora do InitializeComponent
+        // porque object-initializers aninhados com lambdas não são serializáveis pelo designer.
+        private void ConfigurarMenuServico()
+        {
+           btnServico.KryptonContextMenu = new KryptonContextMenu()
+           {
+               Items =
+               {
+                   new KryptonContextMenuItems()
+                   {
+                       Items =
+                       {
+                           new KryptonContextMenuItem("Instalar Serviço", null, (_, _) => InstalarServico()),
+                           new KryptonContextMenuItem("Remover Serviço", null, (_, _) => RemoverServico())
+                       }
+                   }
+               }
+           };
         }
 
         private void GerarIconeApp()
@@ -84,7 +114,7 @@ namespace ApiDBMonitoring
             AtualizarMenuServico();
 
             bool telaCheia = _repo.GetSetting("AbrirTelaCheia") == "True";
-            bool minimizarTray = _repo.GetSetting("MinimizarTray") != "False";
+            bool minimizarTray = _repo.GetSetting("MinimizarTray") == "True";
             bool iniciarWindows = _repo.GetSetting("IniciarComWindows") == "True";
             AplicarIniciarComWindows(iniciarWindows);
 
@@ -127,275 +157,69 @@ namespace ApiDBMonitoring
             int cardWidth = (flpCards.ClientSize.Width - 30) / 2;
 
             foreach (var cfg in configs)
-                CriarCard(cfg, cardWidth);
-        }
-
-        private void CriarCard(ConfigEntry cfg, int cardWidth)
-        {
-            // Wrapper Panel com borda visível (fundo cinza = cor da borda)
-            var wrapper = new Panel
             {
-                Tag = cfg,
-                Size = new Size(cardWidth, 195),
-                Margin = new Padding(6),
-                BackColor = Color.FromArgb(180, 180, 185),
-                Padding = new Padding(2)
-            };
-
-            // Card interno com fundo branco
-            var cardInner = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Color.White
-            };
-
-            // Header bar
-            var header = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 36,
-                BackColor = Color.FromArgb(0, 120, 212)
-            };
-
-            var lblNome = new Label
-            {
-                Text = cfg.Name,
-                Font = new Font("Segoe UI", 12, FontStyle.Bold),
-                ForeColor = Color.White,
-                AutoSize = false,
-                Location = new Point(10, 5),
-                Size = new Size(cardWidth - 130, 26),
-                TextAlign = ContentAlignment.MiddleLeft
-            };
-            header.Controls.Add(lblNome);
-
-            // Edit button in header
-            var btnEditCard = new KryptonButton
-            {
-                Location = new Point(cardWidth - 125, 4),
-                Size = new Size(55, 28),
-                Tag = cfg,
-                Values = { Text = "Editar" }
-            };
-            btnEditCard.Click += CardEditar_Click;
-            header.Controls.Add(btnEditCard);
-
-            // Delete button in header
-            var btnDelCard = new KryptonButton
-            {
-                Location = new Point(cardWidth - 65, 4),
-                Size = new Size(55, 28),
-                Tag = cfg,
-                Values = { Text = "Excluir" }
-            };
-            btnDelCard.Click += CardExcluir_Click;
-            header.Controls.Add(btnDelCard);
-
-            cardInner.Controls.Add(header);
-
-            // Info section
-            int y = 42;
-
-            var lblConn = new KryptonLabel
-            {
-                Location = new Point(10, y),
-                Size = new Size(cardWidth - 20, 20),
-                Values = { Text = Truncar(cfg.ConnectionString, 50) },
-                ToolTipValues = { Heading = "Connection String", Description = cfg.ConnectionString }
-            };
-            cardInner.Controls.Add(lblConn);
-            y += 24;
-
-            if (!string.IsNullOrWhiteSpace(cfg.ApiUrl))
-            {
-                var lblApi = new KryptonLabel
-                {
-                    Location = new Point(10, y),
-                    Size = new Size(cardWidth - 20, 20),
-                    Values = { Text = $"API: {Truncar(cfg.ApiUrl, 45)}" },
-                    ToolTipValues = { Heading = "URL API", Description = cfg.ApiUrl }
-                };
-                cardInner.Controls.Add(lblApi);
-                y += 24;
+                var card = new ConfigCard { Margin = new Padding(6) };
+                card.Carregar(cfg, cardWidth);
+                card.EditarClicked += Card_EditarClicked;
+                card.ExcluirClicked += Card_ExcluirClicked;
+                card.TestarDbClicked += Card_TestarDbClicked;
+                card.TestarApiClicked += Card_TestarApiClicked;
+                card.BackupClicked += Card_BackupClicked;
+                card.Click += (_, _) => SelecionarCard(card);
+                card.MouseClick += (_, _) => SelecionarCard(card);
+                flpCards.Controls.Add(card);
             }
-
-            var lblPath = new KryptonLabel
-            {
-                Location = new Point(10, y),
-                Size = new Size(cardWidth - 20, 20),
-                Values = { Text = $"Backup: {Truncar(ResolverPath(cfg), 45)}" }
-            };
-            cardInner.Controls.Add(lblPath);
-            y += 30;
-
-            // Status BD
-            var lblStatusDb = new KryptonLabel
-            {
-                Name = $"lblStatusDb_{cfg.Id}",
-                Location = new Point(10, y),
-                Size = new Size(100, 20),
-                StateCommon = { ShortText = { Color1 = Color.Gray } },
-                Values = { Text = "BD: —" }
-            };
-            cardInner.Controls.Add(lblStatusDb);
-
-            // Status API
-            var lblStatusApi = new KryptonLabel
-            {
-                Name = $"lblStatusApi_{cfg.Id}",
-                Location = new Point(120, y),
-                Size = new Size(100, 20),
-                StateCommon = { ShortText = { Color1 = Color.Gray } },
-                Values = { Text = "API: —" }
-            };
-            cardInner.Controls.Add(lblStatusApi);
-
-            // Action buttons row
-            int btnY = y + 24;
-            int btnW = (cardWidth - 30) / 3;
-
-            var btnTestDb = new KryptonButton
-            {
-                Location = new Point(10, btnY),
-                Size = new Size(btnW - 4, 28),
-                Tag = cfg,
-                Values = { Text = "Testar BD" }
-            };
-            btnTestDb.Click += CardTestarDb_Click;
-            cardInner.Controls.Add(btnTestDb);
-
-            var btnTestApi = new KryptonButton
-            {
-                Location = new Point(10 + btnW, btnY),
-                Size = new Size(btnW - 4, 28),
-                Tag = cfg,
-                Values = { Text = "Testar API" }
-            };
-            btnTestApi.Click += CardTestarApi_Click;
-            cardInner.Controls.Add(btnTestApi);
-
-            var btnBackup = new KryptonButton
-            {
-                Location = new Point(10 + btnW * 2, btnY),
-                Size = new Size(btnW - 4, 28),
-                Tag = cfg,
-                Values = { Text = "Backup" }
-            };
-            btnBackup.Click += CardBackup_Click;
-            cardInner.Controls.Add(btnBackup);
-
-            wrapper.Controls.Add(cardInner);
-
-            // Click to select
-            wrapper.MouseClick += (_, _) =>
-            {
-                _selectedEntry = cfg;
-                DestacarWrapper(wrapper);
-            };
-            cardInner.MouseClick += (_, _) =>
-            {
-                _selectedEntry = cfg;
-                DestacarWrapper(wrapper);
-            };
-
-            flpCards.Controls.Add(wrapper);
         }
 
-        private void DestacarWrapper(Panel selected)
+        private void SelecionarCard(ConfigCard card)
+        {
+            _selectedEntry = card.Entry;
+            foreach (ConfigCard c in flpCards.Controls.OfType<ConfigCard>())
+                c.Destacar(c == card);
+        }
+
+        private IEnumerable<ConfigCard> ObterTodosCards()
         {
             foreach (Control c in flpCards.Controls)
-            {
-                if (c is Panel wrapper && wrapper.Tag is ConfigEntry)
-                {
-                    bool isSel = wrapper == selected;
-                    wrapper.BackColor = isSel ? Color.FromArgb(0, 120, 212) : Color.FromArgb(180, 180, 185);
-                }
-            }
+                if (c is ConfigCard card)
+                    yield return card;
         }
 
-        /// <summary>Itera sobre todos os wrappers e retorna ConfigEntry + Panel interno.</summary>
-        private IEnumerable<(ConfigEntry Entry, Panel Wrapper, Panel Inner)> ObterTodosCards()
-        {
-            foreach (Control c in flpCards.Controls)
-            {
-                if (c is Panel wrapper && wrapper.Tag is ConfigEntry entry)
-                {
-                    var inner = wrapper.Controls.OfType<Panel>().FirstOrDefault(p => p.Dock == DockStyle.Fill);
-                    if (inner != null)
-                        yield return (entry, wrapper, inner);
-                }
-            }
-        }
-
-        private void CardEditar_Click(object? sender, EventArgs e)
-        {
-            if (sender is Control c && c.Tag is ConfigEntry entry)
-                EditarEntry(entry);
-        }
-
-        private void CardExcluir_Click(object? sender, EventArgs e)
-        {
-            if (sender is Control c && c.Tag is ConfigEntry entry)
-                ExcluirEntry(entry);
-        }
-
-        private void CardTestarDb_Click(object? sender, EventArgs e)
-        {
-            if (sender is Control c && c.Tag is ConfigEntry entry)
-                TestarDbCard(entry);
-        }
-
-        private void CardTestarApi_Click(object? sender, EventArgs e)
-        {
-            if (sender is Control c && c.Tag is ConfigEntry entry)
-                TestarApiCard(entry);
-        }
-
-        private void CardBackup_Click(object? sender, EventArgs e)
-        {
-            if (sender is Control c && c.Tag is ConfigEntry entry)
-                BackupCard(entry);
-        }
+        private void Card_EditarClicked(object? sender, ConfigEntry entry) => EditarEntry(entry);
+        private void Card_ExcluirClicked(object? sender, ConfigEntry entry) => ExcluirEntry(entry);
+        private void Card_TestarDbClicked(object? sender, ConfigEntry entry) => TestarDbCard(entry);
+        private void Card_TestarApiClicked(object? sender, ConfigEntry entry) => TestarApiCard(entry);
+        private void Card_BackupClicked(object? sender, ConfigEntry entry) => BackupCard(entry);
 
         // ── Card actions ───────────────────────────────────────
 
         private void TestarDbCard(ConfigEntry entry)
         {
             if (string.IsNullOrWhiteSpace(entry.ConnectionString)) return;
-            var lbl = FindStatusLabel(entry.Id, "lblStatusDb");
-            if (lbl == null) return;
+            var card = ObterTodosCards().FirstOrDefault(c => c.Entry?.Id == entry.Id);
+            if (card == null) return;
 
-            lbl.Values.Text = "BD: ...";
-            lbl.StateCommon.ShortText.Color1 = Color.Orange;
+            card.SetarStatusDb("BD: ...", Color.Orange);
 
             _ = Task.Run(async () =>
             {
-                bool ok = await Task.Run(() => TestarMySql(entry.ConnectionString));
-                Invoke(() =>
-                {
-                    lbl.Values.Text = ok ? "BD: OK" : "BD: Falha";
-                    lbl.StateCommon.ShortText.Color1 = ok ? Color.Green : Color.Red;
-                });
+                bool ok = await Task.Run(() => TestarBanco(entry.ConnectionString, entry.DatabaseType));
+                Invoke(() => card.SetarStatusDb(ok ? "BD: OK" : "BD: Falha", ok ? Color.Green : Color.Red));
             });
         }
 
         private void TestarApiCard(ConfigEntry entry)
         {
             if (string.IsNullOrWhiteSpace(entry.ApiUrl)) return;
-            var lbl = FindStatusLabel(entry.Id, "lblStatusApi");
-            if (lbl == null) return;
+            var card = ObterTodosCards().FirstOrDefault(c => c.Entry?.Id == entry.Id);
+            if (card == null) return;
 
-            lbl.Values.Text = "API: ...";
-            lbl.StateCommon.ShortText.Color1 = Color.Orange;
+            card.SetarStatusApi("API: ...", Color.Orange);
 
             _ = Task.Run(async () =>
             {
                 bool ok = await TestarHttp(entry.ApiUrl);
-                Invoke(() =>
-                {
-                    lbl.Values.Text = ok ? "API: OK" : "API: Falha";
-                    lbl.StateCommon.ShortText.Color1 = ok ? Color.Green : Color.Red;
-                });
+                Invoke(() => card.SetarStatusApi(ok ? "API: OK" : "API: Falha", ok ? Color.Green : Color.Red));
             });
         }
 
@@ -410,21 +234,19 @@ namespace ApiDBMonitoring
             }
 
             string file = Path.Combine(path, $"{entry.Name}_{DateTime.Now:dd_MM_yyyy_HHmmss}.sql");
-            var lbl = FindStatusLabel(entry.Id, "lblStatusDb");
-            if (lbl == null) return;
+            var card = ObterTodosCards().FirstOrDefault(c => c.Entry?.Id == entry.Id);
+            if (card == null) return;
 
-            lbl.Values.Text = "BD: Backup...";
-            lbl.StateCommon.ShortText.Color1 = Color.Orange;
+            card.SetarStatusDb("BD: Backup...", Color.Orange);
 
             _ = Task.Run(() =>
             {
                 try
                 {
-                    GerarBackup(connStr, file);
+                    GerarBackup(connStr, file, entry.DatabaseType);
                     Invoke(() =>
                     {
-                        lbl.Values.Text = "BD: OK";
-                        lbl.StateCommon.ShortText.Color1 = Color.Green;
+                        card.SetarStatusDb("BD: OK", Color.Green);
                         MostrarAlertaTray("Backup", $"{entry.Name} concluído.", ToolTipIcon.Info);
                     });
                 }
@@ -432,29 +254,12 @@ namespace ApiDBMonitoring
                 {
                     Invoke(() =>
                     {
-                        lbl.Values.Text = "BD: Falha";
-                        lbl.StateCommon.ShortText.Color1 = Color.Red;
+                        card.SetarStatusDb("BD: Falha", Color.Red);
                         MostrarAlertaTray("Erro Backup", $"{entry.Name}: {ex.Message}", ToolTipIcon.Error);
                     });
                 }
             });
         }
-
-        private KryptonLabel? FindStatusLabel(int id, string prefix)
-        {
-            foreach (var (_, _, inner) in ObterTodosCards())
-            {
-                foreach (Control c in inner.Controls)
-                {
-                    if (c is KryptonLabel lbl && lbl.Name == $"{prefix}_{id}")
-                        return lbl;
-                }
-            }
-            return null;
-        }
-
-        private static string Truncar(string text, int maxLen)
-            => string.IsNullOrWhiteSpace(text) ? "—" : (text.Length <= maxLen ? text : text[..(maxLen - 3)] + "...");
 
         // ── Botões topo ────────────────────────────────────────
 
@@ -474,7 +279,8 @@ namespace ApiDBMonitoring
             {
                 Id = entry.Id, Name = entry.Name,
                 ConnectionString = entry.ConnectionString,
-                ApiUrl = entry.ApiUrl, BackupPath = entry.BackupPath
+                ApiUrl = entry.ApiUrl, BackupPath = entry.BackupPath,
+                DatabaseType = entry.DatabaseType
             };
             using var editor = new FrmConfigEditor(clone, _repo.GlobalBackupPath);
             if (editor.ShowDialog() == DialogResult.OK)
@@ -616,41 +422,27 @@ namespace ApiDBMonitoring
 
             try
             {
-                foreach (var (entry, _, _) in ObterTodosCards())
+                foreach (var card in ObterTodosCards())
                 {
+                    var entry = card.Entry;
+                    if (entry == null) continue;
                     string connStr = entry.ConnectionString;
                     string apiUrl = entry.ApiUrl;
 
                     if (!string.IsNullOrWhiteSpace(connStr))
                     {
-                        var lblDb = FindStatusLabel(entry.Id, "lblStatusDb");
-                        if (lblDb != null)
-                        {
-                            Invoke(() => { lblDb.Values.Text = "BD: ..."; lblDb.StateCommon.ShortText.Color1 = Color.Orange; });
-                            bool dbOk = await Task.Run(() => TestarMySql(connStr));
-                            Invoke(() =>
-                            {
-                                lblDb.Values.Text = dbOk ? "BD: OK" : "BD: Falha";
-                                lblDb.StateCommon.ShortText.Color1 = dbOk ? Color.Green : Color.Red;
-                            });
-                            if (!dbOk) errosBd++;
-                        }
+                        Invoke(() => card.SetarStatusDb("BD: ...", Color.Orange));
+                        bool dbOk = await Task.Run(() => TestarBanco(connStr, entry.DatabaseType));
+                        Invoke(() => card.SetarStatusDb(dbOk ? "BD: OK" : "BD: Falha", dbOk ? Color.Green : Color.Red));
+                        if (!dbOk) errosBd++;
                     }
 
                     if (!string.IsNullOrWhiteSpace(apiUrl))
                     {
-                        var lblApi = FindStatusLabel(entry.Id, "lblStatusApi");
-                        if (lblApi != null)
-                        {
-                            Invoke(() => { lblApi.Values.Text = "API: ..."; lblApi.StateCommon.ShortText.Color1 = Color.Orange; });
-                            bool apiOk = await TestarHttp(apiUrl);
-                            Invoke(() =>
-                            {
-                                lblApi.Values.Text = apiOk ? "API: OK" : "API: Falha";
-                                lblApi.StateCommon.ShortText.Color1 = apiOk ? Color.Green : Color.Red;
-                            });
-                            if (!apiOk) errosApi++;
-                        }
+                        Invoke(() => card.SetarStatusApi("API: ...", Color.Orange));
+                        bool apiOk = await TestarHttp(apiUrl);
+                        Invoke(() => card.SetarStatusApi(apiOk ? "API: OK" : "API: Falha", apiOk ? Color.Green : Color.Red));
+                        if (!apiOk) errosApi++;
                     }
                 }
             }
@@ -672,6 +464,15 @@ namespace ApiDBMonitoring
             catch { return false; }
         }
 
+        private static bool TestarSqlServer(string connStr)
+        {
+            try { using var c = new SqlConnection(connStr); c.Open(); return true; }
+            catch { return false; }
+        }
+
+        private static bool TestarBanco(string connStr, DbType dbType)
+            => dbType == DbType.SQLServer ? TestarSqlServer(connStr) : TestarMySql(connStr);
+
         private static async Task<bool> TestarHttp(string url)
         {
             try { using var c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) }; return (await c.GetAsync(url)).IsSuccessStatusCode; }
@@ -682,12 +483,14 @@ namespace ApiDBMonitoring
 
         internal async Task ExecutarBackupTudoAsync()
         {
-            var pendentes = new List<(string connStr, string file, string nome, ConfigEntry entry)>();
-            var naoConectaveis = new List<string>(); // sem connStr
-            var semCaminho = new List<string>();     // sem pasta de backup
+            var pendentes = new List<(string connStr, string file, string nome, ConfigCard card)>();
+            var naoConectaveis = new List<string>();
+            var semCaminho = new List<string>();
 
-            foreach (var (entry, _, _) in ObterTodosCards())
+            foreach (var card in ObterTodosCards())
             {
+                var entry = card.Entry;
+                if (entry == null) continue;
                 string connStr = entry.ConnectionString;
                 string path = ResolverPath(entry);
 
@@ -703,7 +506,7 @@ namespace ApiDBMonitoring
                 }
 
                 string file = Path.Combine(path, $"{entry.Name}_{DateTime.Now:dd_MM_yyyy_HHmmss}.sql");
-                pendentes.Add((connStr, file, entry.Name, entry));
+                pendentes.Add((connStr, file, entry.Name, card));
             }
 
             if (pendentes.Count == 0)
@@ -720,23 +523,20 @@ namespace ApiDBMonitoring
             var failures = new List<string>();
             bool notificarSucesso = _repo.GetSetting("NotificarSucesso") == "True";
 
-            foreach (var (connStr, file, nome, entry) in pendentes)
+            foreach (var (connStr, file, nome, card) in pendentes)
             {
-                var lbl = FindStatusLabel(entry.Id, "lblStatusDb");
-                if (lbl != null)
-                    Invoke(() => { lbl.Values.Text = "BD: Backup..."; lbl.StateCommon.ShortText.Color1 = Color.Orange; });
+                var entry = card.Entry!;
+                Invoke(() => card.SetarStatusDb("BD: Backup...", Color.Orange));
 
                 try
                 {
-                    await Task.Run(() => GerarBackup(connStr, file));
-                    if (lbl != null)
-                        Invoke(() => { lbl.Values.Text = "BD: OK"; lbl.StateCommon.ShortText.Color1 = Color.Green; });
+                    await Task.Run(() => GerarBackup(connStr, file, entry.DatabaseType));
+                    Invoke(() => card.SetarStatusDb("BD: OK", Color.Green));
                 }
                 catch (Exception ex)
                 {
                     failures.Add($"{nome}: {ex.Message}");
-                    if (lbl != null)
-                        Invoke(() => { lbl.Values.Text = "BD: Falha"; lbl.StateCommon.ShortText.Color1 = Color.Red; });
+                    Invoke(() => card.SetarStatusDb("BD: Falha", Color.Red));
                 }
             }
 
@@ -746,9 +546,17 @@ namespace ApiDBMonitoring
                 MostrarAlertaTray("Backup Concluído", "Todos os backups foram gerados com sucesso.", ToolTipIcon.Info);
         }
 
-        private static void GerarBackup(string connStr, string file)
+        private static void GerarBackup(string connStr, string file, DbType dbType)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            if (dbType == DbType.SQLServer)
+                GerarBackupSqlServer(connStr, file);
+            else
+                GerarBackupMySql(connStr, file);
+        }
+
+        private static void GerarBackupMySql(string connStr, string file)
+        {
             using var conn = new MySqlConnection(connStr);
             using var cmd = new MySqlCommand();
             using var mb = new MySqlBackup(cmd);
@@ -760,6 +568,12 @@ namespace ApiDBMonitoring
             mb.ExportInfo.RowsExportMode = RowsDataExportMode.Insert;
             mb.ExportToFile(file);
             conn.Close();
+        }
+
+        private static void GerarBackupSqlServer(string connStr, string file)
+        {
+            // Gera script .sql (schema + dados) localmente via SMO
+            Services.SqlServerBackupHelper.ScriptToFile(connStr, file);
         }
 
         private string ResolverPath(ConfigEntry entry)

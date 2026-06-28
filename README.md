@@ -1,8 +1,8 @@
-# AppMonitoring
+# ApiDBMonitoring
 
 Aplicativo Windows Forms (.NET 6.0) para monitoramento de bancos MySQL e APIs, com execução de backups agendados e suporte a serviço Windows.
 
-## Funcionalidades 
+## Funcionalidades
 
 ### Gerenciamento de Configurações (CRUD)
 - Cadastro de múltiplas configurações de banco MySQL + API
@@ -11,75 +11,81 @@ Aplicativo Windows Forms (.NET 6.0) para monitoramento de bancos MySQL e APIs, c
 - Pasta global de backup — se o campo individual estiver vazio, usa a pasta global
 - Opção de limpar caminhos individuais e usar apenas a pasta global
 
+### Interface com Cards
+- Layout moderno com **cards** (2 por linha, barra de rolagem)
+- Cada card exibe: nome (header azul), connection string, URL da API, caminho de backup
+- Status BD e API com cores: cinza (pendente), laranja (processando), verde (OK), vermelho (Falha)
+- Botões no card: **Testar BD**, **Testar API**, **Backup**, **Editar**, **Excluir**
+- Cards com borda cinza — destaque azul ao selecionar
+
 ### Verificação de Conexões
-- Teste de conexão MySQL individual (botão "Testar BD" na grid)
-- Teste de API HTTP individual (botão "Testar API" na grid)
-- "Verificar Tudo" — testa todas as conexões em lote com status visual (OK/Falha)
-- Status coloridos na grid: verde (OK), vermelho (Falha), laranja (processando)
+- Teste de conexão MySQL individual (botão no card)
+- Teste de API HTTP individual (botão no card)
+- **Verificar Tudo** — testa todas as conexões em lote com status visual
 - Execução automática no startup do app
 
 ### Backup de Bancos MySQL
-- Backup individual por botão na grid
-- "Backup Tudo" — backup de todas as configurações em lote
+- Backup individual por botão no card
+- **Backup Tudo** — backup de todas as configurações em lote
+- Diagnóstico detalhado: informa quais configs estão sem Connection String ou sem caminho
 - Usa **MySqlBackup.NET** para exportar:
-  - Estrutura das tabelas
+  - Estrutura das tabelas + DROP TABLE
   - Dados (INSERT)
   - Views
-  - Comando DROP TABLE
 - Nome do arquivo: `{Nome}_{dd_MM_yyyy_HHmmss}.sql`
 - Cria diretório de destino automaticamente se não existir
 
-### Agendamento de Backups
-- Agendamento por **intervalo de minutos** (1 a 1440 minutos = 24h)
-- Ativar/desativar o agendamento
-- Executa tanto no modo UI (Windows Forms) quanto no modo serviço Windows
+### Agendamento Separado (Análise e Backup)
+- **Análise (BD + API)** — intervalo independente em minutos (1 a 1440)
+- **Backup** — intervalo independente em minutos (1 a 1440)
+- Ativar/desativar cada um separadamente
+- Executa tanto no modo UI quanto no modo serviço Windows
 - Verificação a cada 30 segundos
 - Persiste a última execução no SQLite
 
-### Notificações no Tray
-- Popup customizado (KryptonForm) no canto inferior direito da tela
+### Notificações Visuais (Tray Popup)
+- Popup customizado no canto inferior direito da tela
 - Cores por tipo:
   - **Verde**: sucesso (backup concluído, verificação OK)
-  - **Laranja**: aviso (falhas de conexão)
+  - **Laranja**: aviso (falhas de conexão BD/API)
   - **Vermelho**: erro (falhas no scheduler)
 - Efeito fade-in/fade-out
 - Clique na notificação abre o app
-- Botão "X" para fechar
+- Botão "X" para fechar (não fecha sozinho)
 - Opção de notificar ou não sucessos (configurável)
 
 ### Bandeja do Sistema (System Tray)
-- Ícone customizado gerado programaticamente (círculo azul com "M" + check verde)
+- Ícone customizado (cilindro de banco de dados + selo OK verde)
 - Duplo clique no ícone abre o app
-- Menu: "Abrir AppMonitoring" e "Sair"
-- Minimizar para bandeja ao fechar/minimizar (configurável)
-- Minimiza automaticamente no startup se configurado
+- Menu: "Abrir ApiDBMonitoring" e "Sair"
+- Minimizar para bandeja ao fechar/minimizar (configurável, **desativado por padrão**)
 
 ### Serviço Windows
 - Instalar/desinstalar pelo botão "Serviço" na interface
 - Também via linha de comando: `--install`, `--uninstall`, `--service`
-- Nome do serviço: `AppMonitorSvc`
-- Inicia automaticamente com o Windows (start=auto)
-- Executa backups agendados em background mesmo sem interface gráfica
-- Detecção automática de serviço instalado (menu dinâmico)
+- Nome do serviço: `ApiDBMonitorSvc`
+- Inicia automaticamente com o Windows (`start=auto`)
+- Executa análises e backups agendados em background
+- Menu dinâmico conforme serviço instalado/não instalado
 
 ### Configurações do App (Settings)
 - Pasta global de backup
 - Notificar sucesso no tray (sim/não)
 - Abrir o app em tela cheia
 - Minimizar para bandeja ao fechar/minimizar
-- Iniciar o app junto com o Windows (via registro em `HKCU\...\Run`)
+- Iniciar o app junto com o Windows (via registro `HKCU\...\Run`)
 - Todas as configurações salvas no SQLite
 
 ### Banco de Dados SQLite
 - Criação automática do banco `config.db` na pasta do executável
 - Tabelas: `Configurations` (configurações) e `Settings` (chave/valor)
-- Migração automática dos dados legados do `Properties.Settings`
-- Persistência de schedule, preferências de janela e configurações diversas
+- **Inicia vazio** — cadastre as configurações manualmente pelo botão "Novo"
+- Persistência de schedules, preferências de janela e configurações diversas
 
 ### Ícone do Aplicativo
 - Gerado programaticamente (sem arquivo de recurso)
-- Fundo azul gradiente com letra "M" branca
-- Sinal de check verde no canto indicando monitoramento ativo
+- Fundo azul escuro arredondado com cilindro de banco de dados em azul claro
+- Selo "OK" verde no canto indicando monitoramento ativo
 
 ## Arquitetura
 
@@ -93,48 +99,48 @@ Aplicativo Windows Forms (.NET 6.0) para monitoramento de bancos MySQL e APIs, c
 ### Estrutura do Projeto
 
 ```
-AppMonitoring/
-├── FrmMain.cs              — Formulário principal
+ApiDBMonitoring/
+├── FrmMain.cs              — Formulário principal (cards)
 ├── FrmMain.Designer.cs     — Layout do formulário principal
 ├── FrmSettings.cs          — Configurações do app
 ├── FrmSettings.Designer.cs
-├── FrmScheduler.cs         — Agendamento de backups
+├── FrmScheduler.cs         — Agendamento (Análise + Backup)
 ├── FrmScheduler.Designer.cs
 ├── FrmConfigEditor.cs      — Editor de configurações (CRUD)
 ├── FrmConfigEditor.Designer.cs
 ├── Notify.cs               — Notificação popup customizada
 ├── Notify.Designer.cs
-├── Program.cs              — Entry point (UI/Serviço/Install)
-├── AppMonitoring.csproj
+├── Program.cs              — Entry point (UI / Serviço / Install)
+├── ApiDBMonitoring.csproj
 ├── Data/
 │   └── ConfigRepository.cs — Repositório SQLite (CRUD + Settings)
 ├── Models/
 │   ├── ConfigEntry.cs      — Modelo de configuração
 │   └── ScheduleConfig.cs   — Modelo de agendamento
 ├── Services/
-│   ├── BackupSchedulerService.cs  — BackgroundService do agendamento
+│   ├── BackupSchedulerService.cs  — BackgroundService (análise + backup)
 │   └── WindowsServiceHost.cs     — Instalação/gerenciamento do serviço
 └── Properties/
-    └── Settings.Designer.cs  — Settings legados (migrados para SQLite)
+    └── Settings.Designer.cs  — Settings legados (não mais usados)
 ```
 
 ## Como Executar
 
 ### Modo Interface Gráfica
 ```bash
-AppMonitoring.exe
+ApiDBMonitoring.exe
 ```
 
 ### Modo Serviço Windows
 ```bash
 # Instalar (requer Admin)
-AppMonitoring.exe --install
+ApiDBMonitoring.exe --install
 
 # Desinstalar (requer Admin)
-AppMonitoring.exe --uninstall
+ApiDBMonitoring.exe --uninstall
 
 # Executar como serviço (chamado pelo Windows)
-AppMonitoring.exe --service
+ApiDBMonitoring.exe --service
 ```
 
 ### Build

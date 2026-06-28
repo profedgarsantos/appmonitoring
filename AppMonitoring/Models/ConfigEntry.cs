@@ -1,5 +1,7 @@
 namespace ApiDBMonitoring.Models;
 
+public enum DbType { MySQL, SQLServer }
+
 public class ConfigEntry
 {
     public int Id { get; set; }
@@ -7,4 +9,5 @@ public class ConfigEntry
     public string ConnectionString { get; set; } = string.Empty;
     public string ApiUrl { get; set; } = string.Empty;
     public string BackupPath { get; set; } = string.Empty;
+    public DbType DatabaseType { get; set; } = DbType.MySQL;
 }

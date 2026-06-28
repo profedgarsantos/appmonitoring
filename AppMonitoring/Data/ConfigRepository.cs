@@ -1,6 +1,5 @@
 using Microsoft.Data.Sqlite;
 using ApiDBMonitoring.Models;
-using ApiDBMonitoring.Properties;
 
 namespace ApiDBMonitoring.Data;
 
@@ -37,9 +36,26 @@ public class ConfigRepository
                 Name TEXT NOT NULL UNIQUE,
                 ConnectionString TEXT NOT NULL DEFAULT '',
                 ApiUrl TEXT NOT NULL DEFAULT '',
-                BackupPath TEXT NOT NULL DEFAULT ''
+                BackupPath TEXT NOT NULL DEFAULT '',
+                DbType TEXT NOT NULL DEFAULT 'MySQL'
             )";
         cmd.ExecuteNonQuery();
+
+        // Migração: adiciona coluna DbType se não existir (DB antigo)
+        cmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Configurations') WHERE name='DbType'";
+        var hasDbType = Convert.ToInt32(cmd.ExecuteScalar() ?? 0) > 0;
+        if (!hasDbType)
+        {
+            try
+            {
+                cmd.CommandText = "ALTER TABLE Configurations ADD COLUMN DbType TEXT NOT NULL DEFAULT 'MySQL'";
+                cmd.ExecuteNonQuery();
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                // coluna já existe ou outro problema de migração; ignorar ou logar se necessário
+            }
+        }
 
         // Tabela de settings (chave/valor)
         cmd.CommandText = @"
@@ -49,48 +65,7 @@ public class ConfigRepository
             )";
         cmd.ExecuteNonQuery();
 
-        // Migrar dados existentes do Properties.Settings se a tabela estiver vazia
-        cmd.CommandText = "SELECT COUNT(*) FROM Configurations";
-        long count = (long)cmd.ExecuteScalar()!;
-
-        if (count == 0)
-        {
-            MigrateFromSettings(connection);
-        }
-    }
-
-    private void MigrateFromSettings(SqliteConnection connection)
-    {
-        var defaults = new (string name, string connectionString, string apiUrl, string backupPath)[]
-        {
-            ("pt",
-             Settings.Default.connectionstringpt,
-             Settings.Default.urlapipt,
-             @"E:\Dvds\meus\bds\planaulasmicroedaws"),
-            ("en",
-             Settings.Default.connectionstringen,
-             Settings.Default.urlapien,
-             @"E:\Dvds\meus\bds\lessonplansmicroedaws"),
-            ("sonora",
-             Settings.Default.connectionstringsonora,
-             Settings.Default.urlapisonora,
-             @"E:\Dvds\meus\bds\sonoramicroedaws")
-        };
-
-        using var cmd = connection.CreateCommand();
-        cmd.CommandText = @"
-            INSERT INTO Configurations (Name, ConnectionString, ApiUrl, BackupPath)
-            VALUES (@name, @conn, @url, @backup)";
-
-        foreach (var (name, conn, url, backup) in defaults)
-        {
-            cmd.Parameters.Clear();
-            cmd.Parameters.AddWithValue("@name", name);
-            cmd.Parameters.AddWithValue("@conn", conn ?? "");
-            cmd.Parameters.AddWithValue("@url", url ?? "");
-            cmd.Parameters.AddWithValue("@backup", backup);
-            cmd.ExecuteNonQuery();
-        }
+        // Iniciar vazio — sem migração automática
     }
 
     // ── Settings ──────────────────────────────────────────────
@@ -138,7 +113,7 @@ public class ConfigRepository
         connection.Open();
 
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT Id, Name, ConnectionString, ApiUrl, BackupPath FROM Configurations ORDER BY Id";
+        cmd.CommandText = "SELECT Id, Name, ConnectionString, ApiUrl, BackupPath, DbType FROM Configurations ORDER BY Id";
 
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -149,7 +124,8 @@ public class ConfigRepository
                 Name = reader.GetString(1),
                 ConnectionString = reader.GetString(2),
                 ApiUrl = reader.GetString(3),
-                BackupPath = reader.GetString(4)
+                BackupPath = reader.GetString(4),
+                DatabaseType = reader.GetString(5) == "SQLServer" ? Models.DbType.SQLServer : Models.DbType.MySQL
             });
         }
 
@@ -163,14 +139,15 @@ public class ConfigRepository
 
         using var cmd = connection.CreateCommand();
         cmd.CommandText = @"
-            INSERT INTO Configurations (Name, ConnectionString, ApiUrl, BackupPath)
-            VALUES (@name, @conn, @url, @backup);
+            INSERT INTO Configurations (Name, ConnectionString, ApiUrl, BackupPath, DbType)
+            VALUES (@name, @conn, @url, @backup, @dbtype);
             SELECT last_insert_rowid();";
 
         cmd.Parameters.AddWithValue("@name", entry.Name);
         cmd.Parameters.AddWithValue("@conn", entry.ConnectionString);
         cmd.Parameters.AddWithValue("@url", entry.ApiUrl);
         cmd.Parameters.AddWithValue("@backup", entry.BackupPath);
+        cmd.Parameters.AddWithValue("@dbtype", entry.DatabaseType == Models.DbType.SQLServer ? "SQLServer" : "MySQL");
 
         entry.Id = (int)(long)cmd.ExecuteScalar()!;
         return entry;
@@ -187,13 +164,15 @@ public class ConfigRepository
             SET Name = @name,
                 ConnectionString = @conn,
                 ApiUrl = @url,
-                BackupPath = @backup
+                BackupPath = @backup,
+                DbType = @dbtype
             WHERE Id = @id";
 
         cmd.Parameters.AddWithValue("@name", entry.Name);
         cmd.Parameters.AddWithValue("@conn", entry.ConnectionString);
         cmd.Parameters.AddWithValue("@url", entry.ApiUrl);
         cmd.Parameters.AddWithValue("@backup", entry.BackupPath);
+        cmd.Parameters.AddWithValue("@dbtype", entry.DatabaseType == Models.DbType.SQLServer ? "SQLServer" : "MySQL");
         cmd.Parameters.AddWithValue("@id", entry.Id);
         cmd.ExecuteNonQuery();
     }

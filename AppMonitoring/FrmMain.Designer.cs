@@ -1,8 +1,8 @@
-using Krypton.Toolkit;
+﻿using Krypton.Toolkit;
 
-namespace ApiDBMonitoring
+namespace ApiDBMonitoring 
 {
-    partial class FrmMain
+    partial class FrmMain : KryptonForm
     {
         private System.ComponentModel.IContainer components = null;
 
@@ -59,67 +59,52 @@ namespace ApiDBMonitoring
             kpnlActions.Size = new Size(1100, 56);
             kpnlActions.TabIndex = 0;
 
-            int btnX = 12;
-
-            btnNovo.Location = new Point(btnX, 14);
+            // btnNovo
+            btnNovo.Location = new Point(12, 14);
             btnNovo.Name = "btnNovo";
             btnNovo.Size = new Size(85, 30);
             btnNovo.TabIndex = 0;
             btnNovo.Values.Text = "Novo";
             btnNovo.Click += btnNovo_Click;
 
-            btnX += 105;
-            btnConfig.Location = new Point(btnX, 14);
+            // btnConfig
+            btnConfig.Location = new Point(117, 14);
             btnConfig.Name = "btnConfig";
             btnConfig.Size = new Size(100, 30);
             btnConfig.TabIndex = 1;
             btnConfig.Values.Text = "Config";
             btnConfig.Click += btnConfig_Click;
 
-            btnX += 110;
-            btnAgendar.Location = new Point(btnX, 14);
+            // btnAgendar
+            btnAgendar.Location = new Point(227, 14);
             btnAgendar.Name = "btnAgendar";
             btnAgendar.Size = new Size(115, 30);
             btnAgendar.TabIndex = 2;
             btnAgendar.Values.Text = "Agendar";
             btnAgendar.Click += btnAgendar_Click;
 
-            btnX += 130;
-            btnVerificarTudo.Location = new Point(btnX, 14);
+            // btnVerificarTudo
+            btnVerificarTudo.Location = new Point(357, 14);
             btnVerificarTudo.Name = "btnVerificarTudo";
             btnVerificarTudo.Size = new Size(120, 30);
             btnVerificarTudo.TabIndex = 3;
             btnVerificarTudo.Values.Text = "Verificar Tudo";
             btnVerificarTudo.Click += btnVerificarTudo_Click;
 
-            btnX += 130;
-            btnBackupTudo.Location = new Point(btnX, 14);
+            // btnBackupTudo
+            btnBackupTudo.Location = new Point(487, 14);
             btnBackupTudo.Name = "btnBackupTudo";
             btnBackupTudo.Size = new Size(120, 30);
             btnBackupTudo.TabIndex = 4;
             btnBackupTudo.Values.Text = "Backup Tudo";
             btnBackupTudo.Click += btnBackupTudo_Click;
 
-            btnX += 130;
-            btnServico.Location = new Point(btnX, 14);
+            // btnServico
+            btnServico.Location = new Point(617, 14);
             btnServico.Name = "btnServico";
             btnServico.Size = new Size(120, 30);
             btnServico.TabIndex = 5;
             btnServico.Values.Text = "Serviço";
-            btnServico.KryptonContextMenu = new KryptonContextMenu()
-            {
-                Items =
-                {
-                    new KryptonContextMenuItems()
-                    {
-                        Items =
-                        {
-                            new KryptonContextMenuItem("Instalar Serviço", null, (_, _) => InstalarServico()),
-                            new KryptonContextMenuItem("Remover Serviço", null, (_, _) => RemoverServico())
-                        }
-                    }
-                }
-            };
 
             // ── pnlScroll (scroll container) ──
             pnlScroll.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -147,16 +132,16 @@ namespace ApiDBMonitoring
             // ── ctxTray ──
             ctxTray.Items.AddRange(new ToolStripItem[] { ctxAbrir, ctxSeparator1, ctxSair });
             ctxAbrir.Text = "Abrir ApiDBMonitoring";
-            ctxAbrir.Click += (_, _) => AbrirJanela();
+            ctxAbrir.Click += ctxAbrir_Click;
             ctxSair.Text = "Sair";
-            ctxSair.Click += (_, _) => FecharCompleto();
+            ctxSair.Click += ctxSair_Click;
 
             // ── notifyIcon1 ──
             notifyIcon1.ContextMenuStrip = ctxTray;
             notifyIcon1.Text = "ApiDBMonitoring";
             notifyIcon1.Visible = false;
             notifyIcon1.BalloonTipTitle = "ApiDBMonitoring";
-            notifyIcon1.MouseDoubleClick += (_, _) => AbrirJanela();
+            notifyIcon1.MouseDoubleClick += notifyIcon1_MouseDoubleClick;
 
             // ── FrmMain ──
             AutoScaleDimensions = new SizeF(8F, 20F);

@@ -6,7 +6,7 @@ public partial class FrmSettings : Krypton.Toolkit.KryptonForm
     public bool LimparIndividuais { get; private set; }
     public bool NotificarSucesso { get; private set; } = true;
     public bool AbrirTelaCheia { get; private set; }
-    public bool MinimizarTray { get; private set; } = true;
+    public bool MinimizarTray { get; private set; }
     public bool IniciarComWindows { get; private set; }
 
     public FrmSettings(string currentGlobalPath, bool currentNotificarSucesso,

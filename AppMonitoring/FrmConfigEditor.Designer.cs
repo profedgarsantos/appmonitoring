@@ -17,6 +17,9 @@ namespace ApiDBMonitoring
         {
             lblNome = new KryptonLabel();
             txtNome = new KryptonTextBox();
+            lblTipoBanco = new KryptonLabel();
+            rbMySQL = new KryptonRadioButton();
+            rbSQLServer = new KryptonRadioButton();
             lblConnectionString = new KryptonLabel();
             txtConnectionString = new KryptonTextBox();
             lblUrlApi = new KryptonLabel();
@@ -31,8 +34,7 @@ namespace ApiDBMonitoring
             // lblNome
             lblNome.Location = new Point(20, 20);
             lblNome.Name = "lblNome";
-            lblNome.Size = new Size(55, 24);
-            lblNome.Text = "Nome:";
+            lblNome.Size = new Size(57, 24);
             lblNome.Values.Text = "Nome:";
 
             // txtNome
@@ -41,70 +43,96 @@ namespace ApiDBMonitoring
             txtNome.Size = new Size(500, 27);
             txtNome.TabIndex = 0;
 
+            // lblTipoBanco
+            lblTipoBanco.Location = new Point(20, 90);
+            lblTipoBanco.Name = "lblTipoBanco";
+            lblTipoBanco.Size = new Size(112, 24);
+            lblTipoBanco.Values.Text = "Tipo de Banco:";
+
+            // rbMySQL
+            rbMySQL.Location = new Point(20, 120);
+            rbMySQL.Name = "rbMySQL";
+            rbMySQL.Size = new Size(80, 24);
+            rbMySQL.TabIndex = 1;
+            rbMySQL.Values.Text = "MySQL";
+            rbMySQL.Checked = true;
+            rbMySQL.CheckedChanged += RbTipoBanco_CheckedChanged;
+
+            // rbSQLServer
+            rbSQLServer.Location = new Point(110, 120);
+            rbSQLServer.Name = "rbSQLServer";
+            rbSQLServer.Size = new Size(110, 24);
+            rbSQLServer.TabIndex = 2;
+            rbSQLServer.Values.Text = "SQL Server";
+            rbSQLServer.CheckedChanged += RbTipoBanco_CheckedChanged;
+
             // lblConnectionString
-            lblConnectionString.Location = new Point(20, 90);
+            lblConnectionString.Location = new Point(20, 160);
             lblConnectionString.Name = "lblConnectionString";
+            lblConnectionString.Size = new Size(138, 24);
             lblConnectionString.Values.Text = "Connection String:";
 
             // txtConnectionString
-            txtConnectionString.Location = new Point(20, 120);
+            txtConnectionString.Location = new Point(20, 190);
             txtConnectionString.Multiline = true;
             txtConnectionString.Name = "txtConnectionString";
             txtConnectionString.Size = new Size(500, 80);
-            txtConnectionString.TabIndex = 1;
+            txtConnectionString.TabIndex = 3;
 
             // lblUrlApi
-            lblUrlApi.Location = new Point(20, 215);
+            lblUrlApi.Location = new Point(20, 285);
             lblUrlApi.Name = "lblUrlApi";
+            lblUrlApi.Size = new Size(69, 24);
             lblUrlApi.Values.Text = "URL API:";
 
             // txtUrlApi
-            txtUrlApi.Location = new Point(20, 245);
+            txtUrlApi.Location = new Point(20, 315);
             txtUrlApi.Name = "txtUrlApi";
             txtUrlApi.Size = new Size(500, 27);
-            txtUrlApi.TabIndex = 2;
+            txtUrlApi.TabIndex = 4;
 
             // lblBackupPath
-            lblBackupPath.Location = new Point(20, 290);
+            lblBackupPath.Location = new Point(20, 360);
             lblBackupPath.Name = "lblBackupPath";
+            lblBackupPath.Size = new Size(129, 24);
             lblBackupPath.Values.Text = "Caminho Backup:";
 
             // txtBackupPath
-            txtBackupPath.Location = new Point(20, 320);
+            txtBackupPath.Location = new Point(20, 390);
             txtBackupPath.Name = "txtBackupPath";
             txtBackupPath.Size = new Size(420, 27);
-            txtBackupPath.TabIndex = 3;
+            txtBackupPath.TabIndex = 5;
 
             // btnSelecionarBackup
-            btnSelecionarBackup.Location = new Point(446, 319);
+            btnSelecionarBackup.Location = new Point(446, 389);
             btnSelecionarBackup.Name = "btnSelecionarBackup";
             btnSelecionarBackup.Size = new Size(74, 29);
-            btnSelecionarBackup.TabIndex = 4;
+            btnSelecionarBackup.TabIndex = 6;
             btnSelecionarBackup.Values.Text = "...";
             btnSelecionarBackup.Click += btnSelecionarBackup_Click;
 
             // btnOk
-            btnOk.Location = new Point(320, 370);
+            btnOk.Location = new Point(320, 440);
             btnOk.Name = "btnOk";
             btnOk.Size = new Size(100, 35);
-            btnOk.TabIndex = 5;
+            btnOk.TabIndex = 7;
             btnOk.Values.Text = "OK";
             btnOk.Click += btnOk_Click;
 
             // btnCancelar
-            btnCancelar.Location = new Point(420, 370);
+            btnCancelar.Location = new Point(420, 440);
             btnCancelar.Name = "btnCancelar";
             btnCancelar.Size = new Size(100, 35);
-            btnCancelar.TabIndex = 6;
+            btnCancelar.TabIndex = 8;
             btnCancelar.Values.Text = "Cancelar";
             btnCancelar.Click += btnCancelar_Click;
 
             // FrmConfigEditor
             AcceptButton = btnOk;
-            CancelButton = btnCancelar;
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(545, 425);
+            CancelButton = btnCancelar;
+            ClientSize = new Size(545, 500);
             Controls.Add(btnCancelar);
             Controls.Add(btnOk);
             Controls.Add(btnSelecionarBackup);
@@ -114,6 +142,9 @@ namespace ApiDBMonitoring
             Controls.Add(lblUrlApi);
             Controls.Add(txtConnectionString);
             Controls.Add(lblConnectionString);
+            Controls.Add(rbSQLServer);
+            Controls.Add(rbMySQL);
+            Controls.Add(lblTipoBanco);
             Controls.Add(txtNome);
             Controls.Add(lblNome);
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -128,6 +159,9 @@ namespace ApiDBMonitoring
 
         private KryptonLabel lblNome;
         private KryptonTextBox txtNome;
+        private KryptonLabel lblTipoBanco;
+        private KryptonRadioButton rbMySQL;
+        private KryptonRadioButton rbSQLServer;
         private KryptonLabel lblConnectionString;
         private KryptonTextBox txtConnectionString;
         private KryptonLabel lblUrlApi;

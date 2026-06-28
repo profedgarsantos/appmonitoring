@@ -72,8 +72,6 @@ namespace ApiDBMonitoring
             chkTelaCheia.Values.Text = "Abrir o app em tela cheia";
 
             // chkMinimizarTray
-            chkMinimizarTray.Checked = true;
-            chkMinimizarTray.CheckState = CheckState.Checked;
             chkMinimizarTray.Location = new Point(20, 220);
             chkMinimizarTray.Name = "chkMinimizarTray";
             chkMinimizarTray.Size = new Size(350, 24);
