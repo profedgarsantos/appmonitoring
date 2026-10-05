@@ -27,6 +27,7 @@ namespace ApiDBMonitoring
             lblBackupPath = new KryptonLabel();
             txtBackupPath = new KryptonTextBox();
             btnSelecionarBackup = new KryptonButton();
+            chkAtivo = new KryptonCheckBox();
             btnOk = new KryptonButton();
             btnCancelar = new KryptonButton();
             SuspendLayout();
@@ -111,19 +112,27 @@ namespace ApiDBMonitoring
             btnSelecionarBackup.Values.Text = "...";
             btnSelecionarBackup.Click += btnSelecionarBackup_Click;
 
+            // chkAtivo
+            chkAtivo.Location = new Point(20, 425);
+            chkAtivo.Name = "chkAtivo";
+            chkAtivo.Size = new Size(300, 24);
+            chkAtivo.TabIndex = 7;
+            chkAtivo.Values.Text = "Ativo (monitorar API e realizar backup)";
+            chkAtivo.Checked = true;
+
             // btnOk
-            btnOk.Location = new Point(320, 440);
+            btnOk.Location = new Point(320, 460);
             btnOk.Name = "btnOk";
             btnOk.Size = new Size(100, 35);
-            btnOk.TabIndex = 7;
+            btnOk.TabIndex = 8;
             btnOk.Values.Text = "OK";
             btnOk.Click += btnOk_Click;
 
             // btnCancelar
-            btnCancelar.Location = new Point(420, 440);
+            btnCancelar.Location = new Point(420, 460);
             btnCancelar.Name = "btnCancelar";
             btnCancelar.Size = new Size(100, 35);
-            btnCancelar.TabIndex = 8;
+            btnCancelar.TabIndex = 9;
             btnCancelar.Values.Text = "Cancelar";
             btnCancelar.Click += btnCancelar_Click;
 
@@ -132,7 +141,8 @@ namespace ApiDBMonitoring
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = btnCancelar;
-            ClientSize = new Size(545, 500);
+            ClientSize = new Size(545, 520);
+            Controls.Add(chkAtivo);
             Controls.Add(btnCancelar);
             Controls.Add(btnOk);
             Controls.Add(btnSelecionarBackup);
@@ -169,6 +179,7 @@ namespace ApiDBMonitoring
         private KryptonLabel lblBackupPath;
         private KryptonTextBox txtBackupPath;
         private KryptonButton btnSelecionarBackup;
+        private KryptonCheckBox chkAtivo;
         private KryptonButton btnOk;
         private KryptonButton btnCancelar;
     }

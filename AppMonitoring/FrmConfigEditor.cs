@@ -19,6 +19,7 @@ public partial class FrmConfigEditor : KryptonForm
             txtConnectionString.Text = entry.ConnectionString;
             txtUrlApi.Text = entry.ApiUrl;
             txtBackupPath.Text = entry.BackupPath;
+            chkAtivo.Checked = entry.Ativo;
             Text = "Editar Configuração";
         }
         else
@@ -74,6 +75,7 @@ public partial class FrmConfigEditor : KryptonForm
         Entry.ConnectionString = txtConnectionString.Text.Trim();
         Entry.ApiUrl = txtUrlApi.Text.Trim();
         Entry.BackupPath = txtBackupPath.Text.Trim();
+        Entry.Ativo = chkAtivo.Checked;
 
         DialogResult = DialogResult.OK;
         Close();

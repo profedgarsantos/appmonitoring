@@ -280,7 +280,8 @@ namespace ApiDBMonitoring
                 Id = entry.Id, Name = entry.Name,
                 ConnectionString = entry.ConnectionString,
                 ApiUrl = entry.ApiUrl, BackupPath = entry.BackupPath,
-                DatabaseType = entry.DatabaseType
+                DatabaseType = entry.DatabaseType,
+                Ativo = entry.Ativo
             };
             using var editor = new FrmConfigEditor(clone, _repo.GlobalBackupPath);
             if (editor.ShowDialog() == DialogResult.OK)
@@ -426,6 +427,7 @@ namespace ApiDBMonitoring
                 {
                     var entry = card.Entry;
                     if (entry == null) continue;
+                    if (!entry.Ativo) continue;
                     string connStr = entry.ConnectionString;
                     string apiUrl = entry.ApiUrl;
 
@@ -486,11 +488,14 @@ namespace ApiDBMonitoring
             var pendentes = new List<(string connStr, string file, string nome, ConfigCard card)>();
             var naoConectaveis = new List<string>();
             var semCaminho = new List<string>();
+            int ativos = 0;
 
             foreach (var card in ObterTodosCards())
             {
                 var entry = card.Entry;
                 if (entry == null) continue;
+                if (!entry.Ativo) continue;
+                ativos++;
                 string connStr = entry.ConnectionString;
                 string path = ResolverPath(entry);
 
@@ -508,6 +513,9 @@ namespace ApiDBMonitoring
                 string file = Path.Combine(path, $"{entry.Name}_{DateTime.Now:dd_MM_yyyy_HHmmss}.sql");
                 pendentes.Add((connStr, file, entry.Name, card));
             }
+
+            if (ativos == 0)
+                return;
 
             if (pendentes.Count == 0)
             {

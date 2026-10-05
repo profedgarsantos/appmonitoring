@@ -121,6 +121,7 @@ public class BackupSchedulerService : BackgroundService
         foreach (var entry in configs)
         {
             if (ct.IsCancellationRequested) break;
+            if (!entry.Ativo) continue;
 
             string connStr = entry.ConnectionString;
             string apiUrl = entry.ApiUrl;
@@ -174,6 +175,7 @@ public class BackupSchedulerService : BackgroundService
         foreach (var entry in configs)
         {
             if (ct.IsCancellationRequested) break;
+            if (!entry.Ativo) continue;
 
             string connStr = entry.ConnectionString;
             string backupPath = ResolverBackupPath(entry);

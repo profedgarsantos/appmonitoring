@@ -25,9 +25,17 @@ public partial class ConfigCard : UserControl
         Height = 195;
 
         bool isSqlServer = entry.DatabaseType == DbType.SQLServer;
+        bool inativo = !entry.Ativo;
         Color corHeader = isSqlServer ? Color.FromArgb(196, 30, 58) : Color.FromArgb(0, 120, 212);
         Color corBadge = isSqlServer ? Color.FromArgb(232, 90, 90) : Color.FromArgb(70, 180, 255);
         Color corBorda = isSqlServer ? Color.FromArgb(200, 160, 170) : Color.FromArgb(180, 180, 185);
+
+        if (inativo)
+        {
+            corHeader = Color.FromArgb(120, 120, 128);
+            corBadge = Color.FromArgb(160, 160, 168);
+            corBorda = Color.FromArgb(190, 190, 195);
+        }
 
         // Wrapper (borda)
         wrapper.BackColor = corBorda;
@@ -49,6 +57,10 @@ public partial class ConfigCard : UserControl
         lblTipo.Values.Text = isSqlServer ? "SQLS" : "MySQL";
         lblTipo.BackColor = corBadge;
         lblTipo.Location = new Point(cardWidth - 200, 7);
+
+        // Badge inativo
+        lblInativo.Location = new Point(cardWidth - 265, 7);
+        lblInativo.Visible = inativo;
 
         // Botões Editar/Excluir
         btnEditar.Location = new Point(cardWidth - 135, 4);
@@ -81,10 +93,20 @@ public partial class ConfigCard : UserControl
         lblPath.Values.Text = $"Backup: {Truncar(entry.BackupPath, 45)}";
 
         // Status labels
-        lblStatusDb.Values.Text = "BD: —";
-        lblStatusDb.StateCommon.ShortText.Color1 = Color.Gray;
-        lblStatusApi.Values.Text = "API: —";
-        lblStatusApi.StateCommon.ShortText.Color1 = Color.Gray;
+        if (inativo)
+        {
+            lblStatusDb.Values.Text = "BD: desativado";
+            lblStatusDb.StateCommon.ShortText.Color1 = Color.Gray;
+            lblStatusApi.Values.Text = "API: desativado";
+            lblStatusApi.StateCommon.ShortText.Color1 = Color.Gray;
+        }
+        else
+        {
+            lblStatusDb.Values.Text = "BD: —";
+            lblStatusDb.StateCommon.ShortText.Color1 = Color.Gray;
+            lblStatusApi.Values.Text = "API: —";
+            lblStatusApi.StateCommon.ShortText.Color1 = Color.Gray;
+        }
 
         // Botões de ação
         int btnW = (cardWidth - 38) / 3;
@@ -116,8 +138,9 @@ public partial class ConfigCard : UserControl
     {
         if (Entry == null) return;
         bool isSql = Entry.DatabaseType == DbType.SQLServer;
-        Color corSel = isSql ? Color.FromArgb(196, 30, 58) : Color.FromArgb(0, 120, 212);
-        Color corNorm = isSql ? Color.FromArgb(200, 160, 170) : Color.FromArgb(180, 180, 185);
+        bool inativo = !Entry.Ativo;
+        Color corSel = inativo ? Color.FromArgb(90, 90, 98) : (isSql ? Color.FromArgb(196, 30, 58) : Color.FromArgb(0, 120, 212));
+        Color corNorm = inativo ? Color.FromArgb(190, 190, 195) : (isSql ? Color.FromArgb(200, 160, 170) : Color.FromArgb(180, 180, 185));
         wrapper.BackColor = selecionado ? corSel : corNorm;
     }
 

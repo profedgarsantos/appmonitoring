@@ -37,7 +37,8 @@ public class ConfigRepository
                 ConnectionString TEXT NOT NULL DEFAULT '',
                 ApiUrl TEXT NOT NULL DEFAULT '',
                 BackupPath TEXT NOT NULL DEFAULT '',
-                DbType TEXT NOT NULL DEFAULT 'MySQL'
+                DbType TEXT NOT NULL DEFAULT 'MySQL',
+                Ativo INTEGER NOT NULL DEFAULT 1
             )";
         cmd.ExecuteNonQuery();
 
@@ -49,6 +50,22 @@ public class ConfigRepository
             try
             {
                 cmd.CommandText = "ALTER TABLE Configurations ADD COLUMN DbType TEXT NOT NULL DEFAULT 'MySQL'";
+                cmd.ExecuteNonQuery();
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                // coluna já existe ou outro problema de migração; ignorar ou logar se necessário
+            }
+        }
+
+        // Migração: adiciona coluna Ativo se não existir (DB antigo)
+        cmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Configurations') WHERE name='Ativo'";
+        var hasAtivo = Convert.ToInt32(cmd.ExecuteScalar() ?? 0) > 0;
+        if (!hasAtivo)
+        {
+            try
+            {
+                cmd.CommandText = "ALTER TABLE Configurations ADD COLUMN Ativo INTEGER NOT NULL DEFAULT 1";
                 cmd.ExecuteNonQuery();
             }
             catch (Microsoft.Data.Sqlite.SqliteException)
@@ -113,7 +130,7 @@ public class ConfigRepository
         connection.Open();
 
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT Id, Name, ConnectionString, ApiUrl, BackupPath, DbType FROM Configurations ORDER BY Id";
+        cmd.CommandText = "SELECT Id, Name, ConnectionString, ApiUrl, BackupPath, DbType, Ativo FROM Configurations ORDER BY Id";
 
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -125,7 +142,8 @@ public class ConfigRepository
                 ConnectionString = reader.GetString(2),
                 ApiUrl = reader.GetString(3),
                 BackupPath = reader.GetString(4),
-                DatabaseType = reader.GetString(5) == "SQLServer" ? Models.DbType.SQLServer : Models.DbType.MySQL
+                DatabaseType = reader.GetString(5) == "SQLServer" ? Models.DbType.SQLServer : Models.DbType.MySQL,
+                Ativo = reader.GetInt32(6) != 0
             });
         }
 
@@ -139,8 +157,8 @@ public class ConfigRepository
 
         using var cmd = connection.CreateCommand();
         cmd.CommandText = @"
-            INSERT INTO Configurations (Name, ConnectionString, ApiUrl, BackupPath, DbType)
-            VALUES (@name, @conn, @url, @backup, @dbtype);
+            INSERT INTO Configurations (Name, ConnectionString, ApiUrl, BackupPath, DbType, Ativo)
+            VALUES (@name, @conn, @url, @backup, @dbtype, @ativo);
             SELECT last_insert_rowid();";
 
         cmd.Parameters.AddWithValue("@name", entry.Name);
@@ -148,6 +166,7 @@ public class ConfigRepository
         cmd.Parameters.AddWithValue("@url", entry.ApiUrl);
         cmd.Parameters.AddWithValue("@backup", entry.BackupPath);
         cmd.Parameters.AddWithValue("@dbtype", entry.DatabaseType == Models.DbType.SQLServer ? "SQLServer" : "MySQL");
+        cmd.Parameters.AddWithValue("@ativo", entry.Ativo ? 1 : 0);
 
         entry.Id = (int)(long)cmd.ExecuteScalar()!;
         return entry;
@@ -165,7 +184,8 @@ public class ConfigRepository
                 ConnectionString = @conn,
                 ApiUrl = @url,
                 BackupPath = @backup,
-                DbType = @dbtype
+                DbType = @dbtype,
+                Ativo = @ativo
             WHERE Id = @id";
 
         cmd.Parameters.AddWithValue("@name", entry.Name);
@@ -173,6 +193,7 @@ public class ConfigRepository
         cmd.Parameters.AddWithValue("@url", entry.ApiUrl);
         cmd.Parameters.AddWithValue("@backup", entry.BackupPath);
         cmd.Parameters.AddWithValue("@dbtype", entry.DatabaseType == Models.DbType.SQLServer ? "SQLServer" : "MySQL");
+        cmd.Parameters.AddWithValue("@ativo", entry.Ativo ? 1 : 0);
         cmd.Parameters.AddWithValue("@id", entry.Id);
         cmd.ExecuteNonQuery();
     }

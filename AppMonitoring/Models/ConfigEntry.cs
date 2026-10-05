@@ -10,4 +10,5 @@ public class ConfigEntry
     public string ApiUrl { get; set; } = string.Empty;
     public string BackupPath { get; set; } = string.Empty;
     public DbType DatabaseType { get; set; } = DbType.MySQL;
+    public bool Ativo { get; set; } = true;
 }

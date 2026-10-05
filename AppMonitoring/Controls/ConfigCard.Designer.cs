@@ -20,6 +20,7 @@ partial class ConfigCard
         header = new Panel();
         lblNome = new KryptonLabel();
         lblTipo = new KryptonLabel();
+        lblInativo = new KryptonLabel();
         btnEditar = new KryptonButton();
         btnExcluir = new KryptonButton();
         lblConn = new KryptonLabel();
@@ -69,6 +70,7 @@ partial class ConfigCard
         header.BackColor = Color.FromArgb(0, 120, 212);
         header.Controls.Add(lblNome);
         header.Controls.Add(lblTipo);
+        header.Controls.Add(lblInativo);
         header.Controls.Add(btnEditar);
         header.Controls.Add(btnExcluir);
         header.Dock = DockStyle.Top;
@@ -98,6 +100,19 @@ partial class ConfigCard
         lblTipo.StateCommon.ShortText.Color1 = Color.White;
         lblTipo.TabIndex = 1;
         lblTipo.Values.Text = "MySQL";
+        // 
+        // lblInativo
+        // 
+        lblInativo.AutoSize = false;
+        lblInativo.LabelStyle = LabelStyle.BoldPanel;
+        lblInativo.Location = new Point(245, 7);
+        lblInativo.Name = "lblInativo";
+        lblInativo.Size = new Size(58, 20);
+        lblInativo.StateCommon.ShortText.Font = new Font("Segoe UI", 7F, FontStyle.Bold);
+        lblInativo.StateCommon.ShortText.Color1 = Color.FromArgb(255, 220, 100);
+        lblInativo.TabIndex = 2;
+        lblInativo.Values.Text = "INATIVO";
+        lblInativo.Visible = false;
         // 
         // btnEditar
         // 
@@ -205,6 +220,7 @@ partial class ConfigCard
     private Panel header;
     private KryptonLabel lblNome;
     private KryptonLabel lblTipo;
+    private KryptonLabel lblInativo;
     private KryptonButton btnEditar;
     private KryptonButton btnExcluir;
     private KryptonLabel lblConn;
