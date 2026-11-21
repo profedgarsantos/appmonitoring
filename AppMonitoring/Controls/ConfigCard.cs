@@ -80,17 +80,21 @@ public partial class ConfigCard : UserControl
             lblApi.ToolTipValues.Heading = "URL API";
             lblApi.ToolTipValues.Description = entry.ApiUrl;
             lblApi.Visible = true;
-            lblPath.Location = new Point(10, 114);
+            lblPath.Location = new Point(10, 90);
         }
         else
         {
             lblApi.Visible = false;
-            lblPath.Location = new Point(10, 90);
+            lblPath.Location = new Point(10, 66);
         }
 
         // Backup path
         lblPath.Width = cardWidth - 28;
         lblPath.Values.Text = $"Backup: {Truncar(entry.BackupPath, 45)}";
+
+        // Status labels (abaixo do caminho de backup, acima dos botões)
+        lblStatusDb.Location = new Point(10, lblPath.Bottom + 2);
+        lblStatusApi.Location = new Point(120, lblPath.Bottom + 2);
 
         // Status labels
         if (inativo)
@@ -110,7 +114,7 @@ public partial class ConfigCard : UserControl
 
         // Botões de ação
         int btnW = (cardWidth - 38) / 3;
-        int btnY = lblPath.Bottom + 4;
+        int btnY = lblStatusDb.Bottom + 4;
         btnTestDb.Location = new Point(10, btnY);
         btnTestDb.Width = btnW - 4;
         btnTestApi.Location = new Point(10 + btnW, btnY);

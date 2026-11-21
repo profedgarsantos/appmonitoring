@@ -24,7 +24,7 @@ namespace ApiDBMonitoring
             lblMensagem.Text = mensagem;
             picIcone.Image = ObterIcone(tipo);
             AplicarCor(tipo);
-            AjustarAltura(mensagem);
+            AjustarLayout(mensagem, tipo);
 
             // Fade in
             Opacity = 0;
@@ -115,7 +115,8 @@ namespace ApiDBMonitoring
 
             // Texto branco para contraste
             lblTitulo.StateCommon.ShortText.Color1 = Color.White;
-            lblMensagem.StateCommon.ShortText.Color1 = Color.White;
+            lblMensagem.ForeColor = Color.White;
+            lblMensagem.BackColor = cor;
 
             // Botão fechar branco
             btnFechar.StateCommon.Back.Color1 = Color.Transparent;
@@ -123,17 +124,65 @@ namespace ApiDBMonitoring
             btnFechar.StateCommon.Content.ShortText.Color1 = Color.White;
             btnFechar.OverrideDefault.Back.Color1 = Color.FromArgb(60, 255, 255, 255);
             btnFechar.OverrideFocus.Back.Color1 = Color.FromArgb(80, 255, 255, 255);
+
+            // Botão copiar (visual claro sobre o fundo colorido)
+            btnCopiar.StateCommon.Back.Color1 = Color.FromArgb(50, 255, 255, 255);
+            btnCopiar.StateCommon.Border.Color1 = Color.FromArgb(180, 255, 255, 255);
+            btnCopiar.StateCommon.Content.ShortText.Color1 = Color.White;
+            btnCopiar.OverrideDefault.Back.Color1 = Color.FromArgb(90, 255, 255, 255);
+            btnCopiar.OverrideFocus.Back.Color1 = Color.FromArgb(110, 255, 255, 255);
         }
 
-        private void AjustarAltura(string mensagem)
+        private void AjustarLayout(string mensagem, ToolTipIcon tipo)
         {
-            // Aumenta altura se a mensagem for longa (> 50 caracteres ou tiver quebra de linha)
-            if (mensagem.Contains('\n') || mensagem.Length > 50)
+            const int largura = 420;
+            const int margem = 16;
+            const int xTexto = 56;
+            int larguraTexto = largura - xTexto - margem;
+
+            lblTitulo.Location = new Point(xTexto, 10);
+            lblTitulo.Size = new Size(larguraTexto - 40, 30);
+
+            lblMensagem.Location = new Point(xTexto, 44);
+            lblMensagem.Width = larguraTexto;
+
+            int alturaTexto = TextRenderer.MeasureText(
+                mensagem,
+                lblMensagem.Font,
+                new Size(larguraTexto, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height + 4;
+            alturaTexto = Math.Clamp(alturaTexto, 24, 380);
+            lblMensagem.Height = alturaTexto;
+
+            // Botão copiar apenas para mensagens de erro/aviso
+            bool mostrarCopiar = tipo == ToolTipIcon.Error || tipo == ToolTipIcon.Warning;
+            btnCopiar.Visible = mostrarCopiar;
+
+            int altura;
+            if (mostrarCopiar)
             {
-                int linhas = mensagem.Split('\n').Length;
-                int alturaExtra = Math.Max(0, (linhas - 1) * 20);
-                Height = Math.Min(110 + alturaExtra, 200);
-                lblMensagem.Size = new Size(300, alturaExtra + 48);
+                btnCopiar.Location = new Point(largura - margem - btnCopiar.Width, lblMensagem.Bottom + 10);
+                altura = btnCopiar.Bottom + 12;
+            }
+            else
+            {
+                altura = lblMensagem.Bottom + 16;
+            }
+
+            btnFechar.Location = new Point(largura - 34, 8);
+            ClientSize = new Size(largura, altura);
+        }
+
+        private void btnCopiar_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText($"{lblTitulo.Text}: {lblMensagem.Text}");
+                btnCopiar.Values.Text = "Copiado!";
+            }
+            catch
+            {
+                btnCopiar.Values.Text = "Falhou";
             }
         }
 
